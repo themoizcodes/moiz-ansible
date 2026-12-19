@@ -1,0 +1,26 @@
+# Jenkins, Prometheus and Grafana need about 4 GB; t3.small has 2 GB
+- name: Allocate the swap file
+  ansible.builtin.command:
+    cmd: fallocate -l 4G /swapfile
+    creates: /swapfile
+
+- name: Protect the swap file
+  ansible.builtin.file:
+    path: /swapfile
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Enable swap
+  ansible.builtin.shell:
+    cmd: mkswap /swapfile && swapon /swapfile
+  when: ansible_swaptotal_mb == 0
+  changed_when: true
+
+- name: Enable swap at boot
+  ansible.posix.mount:
+    src: /swapfile
+    path: none
+    fstype: swap
+    opts: sw
+    state: present

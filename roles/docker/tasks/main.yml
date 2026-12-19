@@ -1,0 +1,24 @@
+- name: Install Docker
+  ansible.builtin.apt:
+    name: docker.io
+    update_cache: true
+
+- name: Start Docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Allow deploy users to run Docker
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
+  register: docker_group
+
+- name: Restart Jenkins so it picks up the docker group
+  ansible.builtin.service:
+    name: jenkins
+    state: restarted
+  when: docker_group.results | selectattr('item', 'equalto', 'jenkins') | selectattr('changed') | list | length > 0

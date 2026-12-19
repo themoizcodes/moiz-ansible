@@ -1,0 +1,33 @@
+- name: Add swap on small servers
+  ansible.builtin.include_tasks: swap.yml
+  when: ansible_memtotal_mb < 3000
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, git, gnupg, openjdk-21-jre-headless, python3-debian, rsync, unzip]
+    update_cache: true
+
+- name: Add the HashiCorp repository
+  ansible.builtin.deb822_repository:
+    name: hashicorp
+    uris: https://apt.releases.hashicorp.com
+    suites: "{{ ansible_distribution_release }}"
+    components: main
+    signed_by: https://apt.releases.hashicorp.com/gpg
+
+- name: Install Terraform
+  ansible.builtin.apt:
+    name: "terraform={{ terraform_version }}-*"
+    update_cache: true
+
+- name: Download the AWS CLI
+  ansible.builtin.unarchive:
+    src: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+    dest: /opt
+    remote_src: true
+    creates: /opt/aws/install
+
+- name: Install the AWS CLI
+  ansible.builtin.command:
+    cmd: /opt/aws/install
+    creates: /usr/local/bin/aws

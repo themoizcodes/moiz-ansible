@@ -1,0 +1,11 @@
+- name: Install node_exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    install_recommends: false
+    update_cache: true
+
+- name: Start node_exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true
