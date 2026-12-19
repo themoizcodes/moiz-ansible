@@ -1,0 +1,67 @@
+# Managed by Ansible. ${...} values are read by Jenkins from casc-secrets.
+jenkins:
+  systemMessage: "Managed by Ansible (moiz-ansible)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${admin_password}"
+        - id: instructor
+          password: "${instructor_password}"
+  authorizationStrategy:
+    globalMatrix:
+      entries:
+        - user:
+            name: admin
+            permissions: [Overall/Administer]
+        - user:
+            name: instructor
+            permissions: [Overall/Read, Job/Read, View/Read]
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: db-password
+              description: RDS master password
+              secret: "${db_password}"
+          - string:
+              scope: GLOBAL
+              id: db-username
+              description: RDS master user
+              secret: "{{ jenkins_db_username }}"
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: app-ssh-key
+              description: SSH to the app servers
+              username: ubuntu
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/var/lib/jenkins/casc-secrets/app_ssh_key}"
+
+unclassified:
+  location:
+    url: "{{ jenkins_url }}"
+
+jobs:
+{% for job in jenkins_jobs %}
+  - script: |
+      pipelineJob('{{ job.name }}') {
+        properties { pipelineTriggers { triggers { githubPush() } } }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/{{ jenkins_github_owner }}/{{ job.repo }}.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }
+{% endfor %}

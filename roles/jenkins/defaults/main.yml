@@ -1,0 +1,15 @@
+jenkins_plugins:
+  - aws-credentials
+  - configuration-as-code
+  - credentials-binding
+  - git
+  - github
+  - job-dsl
+  - matrix-auth
+  - pipeline-stage-view
+  - prometheus
+  - ssh-agent
+  - timestamper
+  - workflow-aggregator
+# The name changes with the list, so editing the list triggers a new install
+jenkins_plugins_marker: "/var/lib/jenkins/.plugins-{{ jenkins_plugins | join(',') | hash('sha1') }}"
