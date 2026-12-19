@@ -1,0 +1,5 @@
+# Reach the app servers through the DevOps EC2
+ansible_ssh_common_args: >-
+  -o ProxyCommand="ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/moiz-devops-key.pem
+  -W %h:%p ubuntu@{{ hostvars[groups['devops'][0]].ansible_host }}"
+docker_users: [ubuntu]

@@ -1,0 +1,18 @@
+# Finds the servers by tag, so a changed public IP never needs an edit here.
+plugin: amazon.aws.aws_ec2
+regions:
+  - ap-southeast-1
+filters:
+  tag:Project: hackathon-01
+  tag:Student: moiz
+  instance-state-name: running
+hostnames:
+  - tag:Name
+groups:
+  devops: tags.Env == 'devops'
+  app: tags.Env == 'dev'
+  frontend: tags.Role | default('') == 'frontend'
+  backend: tags.Role | default('') == 'backend'
+compose:
+  # App servers accept SSH only from the DevOps EC2, so they use their private IP
+  ansible_host: public_ip_address if tags.Env == 'devops' else private_ip_address
