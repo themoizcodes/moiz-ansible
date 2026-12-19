@@ -1,0 +1,27 @@
+- name: Install Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    install_recommends: false
+    update_cache: true
+
+- name: Install the alert rules
+  ansible.builtin.copy:
+    src: alerts.yml
+    dest: /etc/prometheus/alerts.yml
+    mode: "0644"
+    validate: promtool check rules %s
+  notify: Restart prometheus
+
+- name: Write the scrape configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    mode: "0644"
+    validate: promtool check config %s
+  notify: Restart prometheus
+
+- name: Start Prometheus
+  ansible.builtin.service:
+    name: prometheus
+    state: started
+    enabled: true

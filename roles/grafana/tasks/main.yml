@@ -1,0 +1,103 @@
+- name: Add the Grafana repository
+  ansible.builtin.deb822_repository:
+    name: grafana
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: https://apt.grafana.com/gpg.key
+
+- name: Install Grafana
+  ansible.builtin.apt:
+    name: grafana
+    update_cache: true
+
+# Used when Grafana creates its database, so admin/admin never exists
+- name: Set the admin password before the first start
+  community.general.ini_file:
+    path: /etc/grafana/grafana.ini
+    section: security
+    option: admin_password
+    value: "{{ grafana_admin_password }}"
+    owner: root
+    group: grafana
+    mode: "0640"
+  no_log: true
+  notify: Restart grafana
+
+- name: Provision the Prometheus data source
+  ansible.builtin.template:
+    src: datasource.yml.j2
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: Provision the dashboard folder
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/default.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart grafana
+
+- name: Create the dashboard directory
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Install the dashboards
+  ansible.builtin.copy:
+    src: servers.json
+    dest: /var/lib/grafana/dashboards/servers.json
+    owner: grafana
+    group: grafana
+    mode: "0644"
+
+- name: Start Grafana
+  ansible.builtin.service:
+    name: grafana-server
+    state: started
+    enabled: true
+
+- name: Apply pending restarts now
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until Grafana answers
+  ansible.builtin.uri:
+    url: http://localhost:3000/api/health
+  register: grafana_health
+  until: grafana_health.status == 200
+  retries: 30
+  delay: 3
+
+- name: Look up the instructor account
+  ansible.builtin.uri:
+    url: http://localhost:3000/api/users/lookup?loginOrEmail=instructor
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    status_code: [200, 404]
+  register: grafana_instructor
+  no_log: true
+
+# New users get Grafana's default role, Viewer
+- name: Create the instructor viewer account
+  ansible.builtin.uri:
+    url: http://localhost:3000/api/admin/users
+    method: POST
+    url_username: admin
+    url_password: "{{ grafana_admin_password }}"
+    force_basic_auth: true
+    body_format: json
+    body:
+      name: Instructor
+      login: instructor
+      password: "{{ grafana_instructor_password }}"
+  when: grafana_instructor.status == 404
+  changed_when: true
+  no_log: true
