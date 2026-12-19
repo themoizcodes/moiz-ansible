@@ -45,4 +45,4 @@ View them with `ansible-vault view group_vars/devops/vault.yml`.
 
 ## Alerts
 
-`InstanceDown` (30 seconds), `HighCPU` (above 80% for 5 minutes) and `DiskAlmostFull` (above 85%). To test the first one, run `sudo systemctl stop prometheus-node-exporter` on a server and open `:9090/alerts`.
+`InstanceDown` (30 seconds), `HighCPU` (above 80% for 5 minutes) and `DiskAlmostFull` (above 85%). To test the first one, run `sudo systemctl stop prometheus-node-exporter` on a server and open `:9090/classic/alerts` (the Ubuntu package ships only the classic web UI).
