@@ -1,0 +1,17 @@
+- name: Configure the DevOps server
+  hosts: devops
+  become: true
+  roles:
+    - common
+    - jenkins
+    - docker
+    - node_exporter
+    - prometheus
+    - grafana
+
+- name: Configure the frontend and backend servers
+  hosts: app
+  become: true
+  roles:
+    - docker
+    - node_exporter
