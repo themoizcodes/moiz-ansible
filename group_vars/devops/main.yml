@@ -5,7 +5,7 @@ jenkins_url: "http://{{ ansible_host }}:8080/"
 jenkins_plugin_manager_version: "2.17.0"
 jenkins_github_owner: themoizcodes
 jenkins_jobs:
-  - { name: infra, repo: moiz-infra }
+  - { name: infra, repo: moiz-infra, destroy_parameter: true }
   - { name: frontend, repo: moiz-frontend }
   - { name: backend, repo: moiz-backend }
 jenkins_db_username: taskboard

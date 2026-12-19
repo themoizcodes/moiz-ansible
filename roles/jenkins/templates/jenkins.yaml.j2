@@ -52,6 +52,9 @@ jobs:
   - script: |
       pipelineJob('{{ job.name }}') {
         properties { pipelineTriggers { triggers { githubPush() } } }
+{% if job.destroy_parameter | default(false) %}
+        parameters { booleanParam('DESTROY', false, 'Destroy the environment instead of applying it') }
+{% endif %}
         definition {
           cpsScm {
             scm {
